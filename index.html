@@ -4,20 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<title>SoftTouch 3D | Prototype 06 Emma Physics</title>
+<title>SoftTouch 3D | Prototype 07 Emma Natural Touch</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none}
-#app{position:fixed;inset:0;display:flex;flex-direction:column}
-header{z-index:2;padding:10px 14px;background:linear-gradient(180deg,#0a0f19f5,#0a0f19bb);border-bottom:1px solid #293448}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{font-weight:800;letter-spacing:.035em}.tag{font-size:10px;color:#07131c;background:var(--accent);padding:4px 8px;border-radius:99px;font-weight:800}.sub{font-size:11px;color:var(--muted);margin-top:3px}
-#stage{position:relative;flex:1;min-height:0}canvas{display:block;width:100%;height:100%;outline:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;height:100dvh}
+header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180deg,#0a0f19f5,#0a0f19bb);border-bottom:1px solid #293448}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{font-weight:800;letter-spacing:.035em}.tag{font-size:9px;color:#07131c;background:var(--accent);padding:4px 7px;border-radius:99px;font-weight:800}.sub{font-size:10px;color:var(--muted);margin-top:2px}
+#stage{position:relative;flex:1 1 auto;min-height:44dvh;overflow:hidden}canvas{display:block;width:100%;height:100%;outline:none}
 #loadState{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#dce8f5;font-size:13px;line-height:1.8;z-index:1;pointer-events:none}
-#hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);padding:7px 11px;background:#111a2acc;border:1px solid #344157;border-radius:99px;color:#dce8f5;font-size:11px;white-space:nowrap;pointer-events:none}
-#panel{z-index:3;background:rgba(17,24,38,.98);border-top:1px solid var(--line);padding:9px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:8px}
+#hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:6px 9px;background:#111a2acc;border:1px solid #344157;border-radius:99px;color:#dce8f5;font-size:10px;white-space:nowrap;pointer-events:none;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+#viewTools{position:absolute;right:10px;top:52px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.viewBtn{width:38px;height:38px;border:1px solid #506078;background:#172236eF;color:#f4f7fb;border-radius:11px;font-size:19px;font-weight:700;box-shadow:0 4px 14px #0005}
+#panel{z-index:3;flex:0 1 auto;max-height:43dvh;overflow-y:auto;overscroll-behavior:contain;background:rgba(17,24,38,.99);border-top:1px solid var(--line);padding:8px 10px max(12px,env(safe-area-inset-bottom));display:grid;gap:6px;scrollbar-width:thin}
+#panel.collapsed{max-height:47px;overflow:hidden;padding-bottom:8px}
+#panel.collapsed>*:not(.panelHead){display:none}
+.panelHead{position:sticky;top:-8px;z-index:2;display:flex;align-items:center;justify-content:space-between;background:#111826;padding:2px 0 5px}
+.panelHead strong{font-size:11px;color:#dce8f5}
+#panelToggle{padding:5px 9px;font-size:11px}
 .sectionLabel{font-size:10px;color:#9cabc0;font-weight:750;letter-spacing:.08em}.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn{border:1px solid #3a4960;background:#202c40;color:#f4f7fb;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:650;cursor:pointer}.btn.active{background:#16445a;border-color:#54bde9;color:#c8f1ff}.btn:disabled{opacity:.45}
 #status{font-size:10px;color:#9cabc0;display:flex;justify-content:space-between;gap:8px;align-items:center}.pill{padding:3px 7px;border:1px solid #35445b;border-radius:99px}.note{font-size:10px;color:#aab6c8;line-height:1.5}
-@media(min-width:760px){#app{display:grid;grid-template-rows:auto 1fr}header{grid-column:1/-1}#stage{grid-row:2}#panel{position:absolute;right:16px;bottom:16px;width:340px;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px #0007}}
+@media(min-width:760px){#app{display:flex;flex-direction:column}#stage{min-height:42vh}#panel{position:relative;max-height:38vh;border-top:1px solid var(--line);padding-left:18px;padding-right:18px}.panelHead{top:-8px}}
+@media(max-height:700px){#panel{max-height:39dvh}#stage{min-height:42dvh}}
+@media(min-width:1000px){#panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}.panelHead{grid-column:1/-1}}
 
 .physicsBox{display:grid;gap:7px;padding:8px;border:1px solid #344157;border-radius:12px;background:#141e2e}
 .rangeRow{display:grid;grid-template-columns:82px 1fr 34px;gap:8px;align-items:center;font-size:11px;color:#c5d0df}
@@ -32,9 +41,19 @@ header{z-index:2;padding:10px 14px;background:linear-gradient(180deg,#0a0f19f5,#
 </head>
 <body>
 <div id="app">
-<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 06</div><div class="sub">Emma · rigged 3D model · soft-body touch · cloth interaction</div></div><span class="tag">PHYSICS EDITION</span></div></header>
-<main id="stage"><div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div><div id="hint">モデルをタップして押す · ドラッグして変形 · 空白をドラッグして視点操作</div></main>
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 07</div><div class="sub">Emma · rigged 3D model · soft-body touch · cloth interaction</div></div><span class="tag">NATURAL TOUCH EDITION</span></div></header>
+<main id="stage">
+ <div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div>
+ <div id="hint">モデルをドラッグして変形 · 空白をドラッグして視点操作</div>
+ <div id="viewTools">
+  <button class="viewBtn" id="zoomIn" aria-label="拡大">＋</button>
+  <button class="viewBtn" id="zoomOut" aria-label="縮小">−</button>
+  <button class="viewBtn" id="viewReset" aria-label="視点リセット">↺</button>
+  <button class="viewBtn" id="stageExpand" aria-label="モデルを大きく表示">⤢</button>
+ </div>
+</main>
 <section id="panel">
+ <div class="panelHead"><strong>操作パネル</strong><button class="btn" id="panelToggle">パネルを畳む ▲</button></div>
  <div class="sectionLabel">表情</div>
  <div class="toolbar" id="expressions">
   <button class="btn active" data-expression="neutral">通常</button>
@@ -70,7 +89,7 @@ header{z-index:2;padding:10px 14px;background:linear-gradient(180deg,#0a0f19f5,#
   <div class="meter"><i id="energyMeter"></i></div>
  </div>
  <div id="status"><span id="modelStatus">Emma：読み込み中</span><span class="pill">PC / iPhone</span></div>
- <div class="note">身体・衣装のメッシュに、スキンアニメーション後のソフトな変形を追加。押す／引く操作とバネ復元に対応。</div>
+ <div class="note">モデル表示を拡大。＋／−でズーム、↺で視点リセット、⤢で操作パネルを折りたたみ。身体・衣装はスキン後の位置に合わせて変形します。</div>
 </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -96,8 +115,25 @@ try{
  const model=gltf.scene;model.name='EmmaCharacter';scene.add(model);
  model.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.side=THREE.DoubleSide;if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;});}}});
  // Fit the complete character to the stage while keeping the feet on the floor.
- model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const targetHeight=2.42;const scale=targetHeight/Math.max(size.y,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.updateMatrixWorld(true);
- const fitted=new THREE.Box3().setFromObject(model);const fittedSize=fitted.getSize(new THREE.Vector3());controls.target.set(0,fittedSize.y*.51,0);camera.position.set(0,fittedSize.y*.52,Math.max(4.0,fittedSize.y*1.95));controls.update();
+ model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const targetHeight=2.58;const scale=targetHeight/Math.max(size.y,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.updateMatrixWorld(true);
+ const fitted=new THREE.Box3().setFromObject(model);const fittedSize=fitted.getSize(new THREE.Vector3());const defaultTarget=new THREE.Vector3(0,fittedSize.y*.51,0);
+ const defaultDistance=Math.max(3.45,fittedSize.y*1.72);
+ controls.target.copy(defaultTarget);camera.position.set(0,fittedSize.y*.52,defaultDistance);controls.update();
+ const setCameraDistance=(factor)=>{const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(factor);const d=THREE.MathUtils.clamp(offset.length(),2.25,6.8);offset.setLength(d);camera.position.copy(controls.target).add(offset);controls.update();};
+ document.querySelector('#zoomIn').addEventListener('click',()=>setCameraDistance(.84));
+ document.querySelector('#zoomOut').addEventListener('click',()=>setCameraDistance(1.19));
+ document.querySelector('#viewReset').addEventListener('click',()=>{controls.target.copy(defaultTarget);camera.position.set(0,fittedSize.y*.52,defaultDistance);controls.update();});
+ const panel=document.querySelector('#panel');
+ document.querySelector('#panelToggle').addEventListener('click',()=>{
+   panel.classList.toggle('collapsed');
+   document.querySelector('#panelToggle').textContent=panel.classList.contains('collapsed')?'操作パネルを開く ▼':'パネルを畳む ▲';
+   requestAnimationFrame(resize);
+ });
+ document.querySelector('#stageExpand').addEventListener('click',()=>{
+   panel.classList.toggle('collapsed');
+   document.querySelector('#panelToggle').textContent=panel.classList.contains('collapsed')?'操作パネルを開く ▼':'パネルを畳む ▲';
+   requestAnimationFrame(resize);
+ });
  // Morph-target facial expressions are driven on every compatible skinned mesh.
 
  const morphMeshes=[];model.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)morphMeshes.push(o);});
@@ -153,15 +189,18 @@ try{
             if (abs(uTouchTargets[touchIndex] - uMeshTarget) < 0.25) {
               vec3 touchDelta = transformed - uTouchCenters[touchIndex];
               float safeRadius = max(uTouchRadii[touchIndex], 0.025);
-              float falloff = exp(-dot(touchDelta, touchDelta) / (safeRadius * safeRadius * 0.58));
-              softTouchOffset += normalize(objectNormal) * (uTouchAmounts[touchIndex] * falloff);
+              float dist2 = dot(touchDelta, touchDelta);
+              float core = exp(-dist2 / (safeRadius * safeRadius * 0.52));
+              float rim = exp(-dist2 / (safeRadius * safeRadius * 2.4));
+              float shaped = core - 0.16 * rim;
+              softTouchOffset += normalize(objectNormal) * (uTouchAmounts[touchIndex] * shaped);
             }
           }
           transformed += softTouchOffset;
         }`
      );
    };
-   mesh.material.customProgramCacheKey=()=>`softtouch-06-${mesh.name}-${meshTarget}`;
+   mesh.material.customProgramCacheKey=()=>`softtouch-07-${mesh.name}-${meshTarget}`;
    mesh.material.needsUpdate=true;
    physicsUniformsByMesh.push({mesh,enabledUniform,targetUniform});
  }
@@ -186,20 +225,39 @@ try{
    document.querySelectorAll('[data-target]').forEach(b=>b.classList.toggle('active',b.dataset.target===name));
    document.querySelector('#physicsState').textContent=`対象：${name==='body'?'身体':'衣装'} · ${physicsEnabled?'稼働中':'停止中'}`;
  }
- function createStamp(point,mesh){
+ function skinnedHitPointLocal(hit){
+   const mesh=hit.object;
+   if(mesh.isSkinnedMesh && hit.face && hit.barycoord && mesh.geometry.attributes.position){
+     const pos=mesh.geometry.attributes.position;
+     const bary=hit.barycoord;
+     const ids=[hit.face.a,hit.face.b,hit.face.c];
+     const weights=[bary.x,bary.y,bary.z];
+     const result=new THREE.Vector3();
+     for(let i=0;i<3;i++){
+       const v=new THREE.Vector3().fromBufferAttribute(pos,ids[i]);
+       mesh.applyBoneTransform(ids[i],v);
+       result.addScaledVector(v,weights[i]);
+     }
+     return result;
+   }
+   return mesh.worldToLocal(hit.point.clone());
+ }
+ function createStamp(hit){
+   const point=skinnedHitPointLocal(hit),mesh=hit.object;
    const s=stamps[stampCursor++%STAMP_COUNT];
-   s.center.copy(mesh.worldToLocal(point.clone()));
+   s.center.copy(point);
    s.target=mesh.userData.softTouchTarget;
-   s.radius=Number(document.querySelector('#radius').value)/100*.72;
+   s.radius=Number(document.querySelector('#radius').value)/100*.92;
    const magnitude=Number(document.querySelector('#strength').value)/100*.145;
    s.targetAmount=(touchMode==='press'?-1:1)*magnitude;
    s.amount=s.targetAmount;s.velocity=0;s.active=true;
    activeStamp=s;syncStampUniforms();
  }
- function moveStamp(point,mesh){
+ function moveStamp(hit){
    if(!activeStamp)return;
-   activeStamp.center.copy(mesh.worldToLocal(point.clone()));
-   activeStamp.radius=Number(document.querySelector('#radius').value)/100*.72;
+   const point=skinnedHitPointLocal(hit);
+   activeStamp.center.copy(point);
+   activeStamp.radius=Number(document.querySelector('#radius').value)/100*.92;
    const magnitude=Number(document.querySelector('#strength').value)/100*.145;
    activeStamp.targetAmount=(touchMode==='press'?-1:1)*magnitude;
    syncStampUniforms();
@@ -218,12 +276,12 @@ try{
    const hit=hitTarget(event);if(!hit)return;
    event.preventDefault();controls.enabled=false;
    try{canvas.setPointerCapture(event.pointerId);}catch(e){}
-   createStamp(hit.point,hit.object);
+   createStamp(hit);
  });
  canvas.addEventListener('pointermove',event=>{
    if(!activeStamp)return;
    const hit=hitTarget(event);
-   if(hit)moveStamp(hit.point,hit.object);
+   if(hit)moveStamp(hit);
  });
  function endTouch(){if(activeStamp)activeStamp.active=false;activeStamp=null;controls.enabled=true;}
  canvas.addEventListener('pointerup',endTouch);
