@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<title>SoftTouch 3D | Prototype 11 Emma Localized Contact</title>
+<title>SoftTouch 3D | Prototype 12 Emma Localized Contact</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;height:100dvh}
 header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180deg,#0a0f19f5,#0a0f19bb);border-bottom:1px solid #293448}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{font-weight:800;letter-spacing:.035em}.tag{font-size:9px;color:#07131c;background:var(--accent);padding:4px 7px;border-radius:99px;font-weight:800}.sub{font-size:10px;color:var(--muted);margin-top:2px}
-#stage{position:relative;flex:1 1 auto;min-height:44dvh;overflow:hidden}canvas{display:block;width:100%;height:100%;outline:none}
+#stage{position:relative;flex:1 1 auto;min-height:44dvh;overflow:hidden}canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #loadState{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#dce8f5;font-size:13px;line-height:1.8;z-index:1;pointer-events:none}
 #hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:6px 9px;background:#111a2acc;border:1px solid #344157;border-radius:99px;color:#dce8f5;font-size:10px;white-space:nowrap;pointer-events:none;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
 #viewTools{position:absolute;right:10px;top:52px;display:flex;flex-direction:column;gap:6px;z-index:2}
@@ -46,10 +46,10 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
 </head>
 <body>
 <div id="app">
-<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 11</div><div class="sub">Emma · articulated 3D hand · localized fingertip contact · stable deformation</div></div><span class="tag">LOCALIZED TOUCH EDITION</span></div></header>
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 12</div><div class="sub">Emma · articulated 3D hand · localized fingertip contact · stable deformation</div></div><span class="tag">BALANCED CONTACT EDITION</span></div></header>
 <main id="stage">
  <div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div>
- <div id="hint">指先の近くだけを穏やかに変形 · 空白をドラッグして視点操作</div>
+ <div id="hint">指先の近くを適度に沈み込ませる · 空白をドラッグして視点操作</div>
  <div id="viewTools">
   <button class="viewBtn" id="zoomIn" aria-label="拡大">＋</button>
   <button class="viewBtn" id="zoomOut" aria-label="縮小">−</button>
@@ -97,7 +97,7 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
   <div class="meter"><i id="energyMeter"></i></div>
  </div>
  <div id="status"><span id="modelStatus">Emma：読み込み中</span><span class="pill">PC / iPhone</span></div>
- <div class="note">局所変形を優先し、複数指の変形が重なっても全体の変位に上限を設定。指先の接触は簡易ソフト接触モデルです。</div>
+ <div class="note">局所変形を維持しながら接触の沈み込みを強化。iPhoneの長押し文字選択も抑制しています。</div>
 </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -108,6 +108,10 @@ try{
  const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
  const stage=document.querySelector('#stage');
+ // iOS Safari: suppress long-press text selection and the contextual callout on the 3D stage.
+ stage.addEventListener('contextmenu',e=>e.preventDefault());
+ stage.addEventListener('selectstart',e=>e.preventDefault());
+
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x101522);scene.fog=new THREE.Fog(0x101522,8,18);
  const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.22,4.55);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.appendChild(renderer.domElement);
@@ -203,17 +207,17 @@ try{
               float core = exp(-dist2 / (safeRadius * safeRadius * 0.62));
               float rim = exp(-dist2 / (safeRadius * safeRadius * 2.1));
               float shaped = core - 0.018 * rim;
-              float displacement = clamp(uTouchAmounts[touchIndex] * shaped, -0.006, 0.006);
+              float displacement = clamp(uTouchAmounts[touchIndex] * shaped, -0.028, 0.028);
               softTouchOffset += normalize(objectNormal) * displacement;
             }
           }
           float totalOffset = length(softTouchOffset);
-          if (totalOffset > 0.008) softTouchOffset *= 0.008 / totalOffset;
+          if (totalOffset > 0.032) softTouchOffset *= 0.032 / totalOffset;
           transformed += softTouchOffset;
         }`
      );
    };
-   mesh.material.customProgramCacheKey=()=>`softtouch-11-${mesh.name}-${meshTarget}`;
+   mesh.material.customProgramCacheKey=()=>`softtouch-12-${mesh.name}-${meshTarget}`;
    mesh.material.needsUpdate=true;
    physicsUniformsByMesh.push({mesh,enabledUniform,targetUniform});
  }
@@ -271,20 +275,20 @@ try{
    const strength=Number(document.querySelector('#strength').value)/100;
    activeStamps=[];
    if(touchMode==='pinch'){
-     const pinchAmount=-Math.min(.0045,strength*.0045);
+     const pinchAmount=-Math.min(.018,strength*.018);
      const gap=radius*.30;
      activeStamps.push(allocateStamp(mesh,point,-gap,pinchAmount,radius*.72,true));
      activeStamps.push(allocateStamp(mesh,point,gap,pinchAmount,radius*.72,true));
    }else if(touchMode==='knead'){
-     const kneadAmount=-Math.min(.0038,strength*.0038);
+     const kneadAmount=-Math.min(.015,strength*.015);
      activeStamps.push(allocateStamp(mesh,point,0,kneadAmount,radius*1.08,true,true));
    }else if(touchMode==='tap'){
-     const tapAmount=-Math.min(.0055,strength*.0055);
+     const tapAmount=-Math.min(.025,strength*.025);
      const s=allocateStamp(mesh,point,0,tapAmount,radius*.82,false);
      s.targetAmount=0;s.velocity=0;
      activeStamps.push(s);
    }else{
-     const amount=(touchMode==='press'?-1:1)*Math.min(.006,strength*.006);
+     const amount=(touchMode==='press'?-1:1)*Math.min(.030,strength*.030);
      activeStamps.push(allocateStamp(mesh,point,0,amount,radius,true));
    }
    activeStamp=activeStamps[0]||null;
@@ -412,13 +416,13 @@ try{
      else{
        s.velocity+=(-k*s.amount-c*s.velocity)*dt;
        s.amount+=s.velocity*dt;
-       s.amount=THREE.MathUtils.clamp(s.amount,-.006,.006);
+       s.amount=THREE.MathUtils.clamp(s.amount,-.030,.030);
        if(Math.abs(s.amount)<.0005&&Math.abs(s.velocity)<.001){s.amount=0;s.velocity=0;s.targetAmount=0;}
      }
      energy=Math.max(energy,Math.abs(s.amount));
    }
    syncStampUniforms();
-   const pct=Math.min(100,Math.round(energy/.008*100));
+   const pct=Math.min(100,Math.round(energy/.030*100));
    document.querySelector('#energyValue').textContent=`変形 ${pct}%`;
    document.querySelector('#energyMeter').style.width=pct+'%';
  }
