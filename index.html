@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<title>SoftTouch 3D | Prototype 09 Emma Hand Interaction</title>
+<title>SoftTouch 3D | Prototype 10 Emma 3D Hand Contact</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none}
@@ -46,11 +46,10 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
 </head>
 <body>
 <div id="app">
-<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 09</div><div class="sub">Emma · rigged 3D model · soft-body touch · cloth interaction</div></div><span class="tag">HAND INTERACTION EDITION</span></div></header>
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 10</div><div class="sub">Emma · articulated 3D hand · fingertip contact · soft-touch deformation</div></div><span class="tag">3D HAND CONTACT EDITION</span></div></header>
 <main id="stage">
  <div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div>
  <div id="hint">手の動作を選んでモデルをタッチ · 空白をドラッグして視点操作</div>
- <div id="handCursor" aria-hidden="true"><span id="handGlyph">👆</span><small id="handLabel">押す</small></div>
  <div id="viewTools">
   <button class="viewBtn" id="zoomIn" aria-label="拡大">＋</button>
   <button class="viewBtn" id="zoomOut" aria-label="縮小">−</button>
@@ -98,7 +97,7 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
   <div class="meter"><i id="energyMeter"></i></div>
  </div>
  <div id="status"><span id="modelStatus">Emma：読み込み中</span><span class="pill">PC / iPhone</span></div>
- <div class="note">手カーソルで動作を確認しながら操作。摘む・揉む・叩くを追加し、変形上限と復元を安定化。</div>
+ <div class="note">立体の手と関節付きの指がタッチ位置へ追従。指先の接触位置に合わせて身体・衣装の変形を駆動します。接触は簡易ソフト接触モデルです。</div>
 </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -303,23 +302,50 @@ try{
  function releaseGesture(){
    activeStamps.forEach(s=>{s.active=false;s.knead=false;});
    activeStamps=[];activeStamp=null;
-   document.querySelector('#handCursor').classList.remove('visible');
+   hide3DHand();
    controls.enabled=true;
-   document.querySelector('#handCursor').classList.remove('visible');
  }
- function updateHandCursor(event){
-   const stageRect=stage.getBoundingClientRect();
-   const cursor=document.querySelector('#handCursor');
-   cursor.style.left=(event.clientX-stageRect.left)+'px';
-   cursor.style.top=(event.clientY-stageRect.top)+'px';
-   cursor.classList.add('visible');
+ // A small articulated 3D hand: palm, four segmented fingers, thumb and fingertip pads.
+ const handRoot=new THREE.Group();handRoot.visible=false;scene.add(handRoot);
+ const skinMat=new THREE.MeshStandardMaterial({color:0xd6a58d,roughness:.72,metalness:0});
+ const nailMat=new THREE.MeshStandardMaterial({color:0xf0c9b9,roughness:.42});
+ const handShadowMat=new THREE.MeshStandardMaterial({color:0x7d4c3d,roughness:.82});
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skinMat);
+ palm.scale.set(.105,.125,.034);palm.position.set(0,-.005,0);palm.castShadow=true;handRoot.add(palm);
+ const fingerChains=[];
+ function makeFinger(x,y,length,width,segments=3){
+   const root=new THREE.Group();root.position.set(x,y,.005);handRoot.add(root);
+   let parent=root;const joints=[];const segLen=length/segments;
+   for(let i=0;i<segments;i++){
+     const joint=new THREE.Group();if(i>0)joint.position.y=-segLen;parent.add(joint);joints.push(joint);
+     const shaft=new THREE.Mesh(new THREE.CapsuleGeometry(width*.48,Math.max(.018,segLen-width*.65),4,8),skinMat);
+     shaft.position.y=-segLen*.48;shaft.castShadow=true;joint.add(shaft);
+     const pad=new THREE.Mesh(new THREE.SphereGeometry(width*.52,12,8),skinMat);pad.position.y=-segLen;pad.position.z=-.002;pad.castShadow=true;joint.add(pad);
+     const nail=new THREE.Mesh(new THREE.SphereGeometry(width*.28,10,7),nailMat);nail.scale.set(1,.62,.28);nail.position.set(0,-segLen*.82,width*.38);joint.add(nail);
+     parent=joint;
+   }
+   fingerChains.push({joints,root,x,y});
  }
- function updateGestureHand(){
-   const icons={press:['👆','押す'],pull:['🤚','引く'],pinch:['🤏','摘む'],knead:['🫳','揉む'],tap:['✋','叩く']};
-   const pair=icons[touchMode]||icons.press;
-   document.querySelector('#handGlyph').textContent=pair[0];
-   document.querySelector('#handLabel').textContent=pair[1];
+ makeFinger(-.069,-.085,.17,.026);makeFinger(-.023,-.112,.19,.028);makeFinger(.024,-.108,.18,.027);makeFinger(.069,-.087,.155,.025);
+ // Thumb angles inward toward the index finger for pinch gestures.
+ const thumbRoot=new THREE.Group();thumbRoot.position.set(-.095,.025,.004);thumbRoot.rotation.z=-.72;handRoot.add(thumbRoot);
+ const thumbJoints=[];let thumbParent=thumbRoot;
+ for(let i=0;i<2;i++){const j=new THREE.Group();if(i)j.position.y=-.068;thumbParent.add(j);thumbJoints.push(j);const seg=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.052,4,8),skinMat);seg.position.y=-.032;seg.rotation.z=-.16;seg.castShadow=true;j.add(seg);const tip=new THREE.Mesh(new THREE.SphereGeometry(.019,12,8),skinMat);tip.position.y=-.066;j.add(tip);thumbParent=j;}
+ const wrist=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,.12,18),skinMat);wrist.rotation.x=Math.PI/2;wrist.position.set(0,.145,0);wrist.castShadow=true;handRoot.add(wrist);
+ function pose3DHand(){
+   const flex=touchMode==='press'?.16:touchMode==='pull'?.04:touchMode==='pinch'?.48:touchMode==='knead'?.32:touchMode==='tap'?.24:0;
+   fingerChains.forEach((f,i)=>f.joints.forEach((j,k)=>{j.rotation.x=flex*(k===0?1:.72)+(touchMode==='knead'?Math.sin(performance.now()*.008+i)*.10:0);}));
+   thumbRoot.rotation.z=touchMode==='pinch'?-1.12:-.72;thumbJoints.forEach((j,k)=>j.rotation.x=touchMode==='pinch'?.45:.12);
  }
+ function place3DHand(hit){
+   if(!hit)return;
+   const normal=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize():new THREE.Vector3(0,0,1);
+   handRoot.position.copy(hit.point).addScaledVector(normal,.115);
+   const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),normal);
+   handRoot.quaternion.copy(q);
+   pose3DHand();handRoot.visible=true;
+ }
+ function hide3DHand(){handRoot.visible=false;}
  const raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2();
  function hitTarget(event){
    const rect=renderer.domElement.getBoundingClientRect();
@@ -334,30 +360,29 @@ try{
    const hit=hitTarget(event);if(!hit)return;
    event.preventDefault();controls.enabled=false;
    try{canvas.setPointerCapture(event.pointerId);}catch(e){}
-   updateHandCursor(event);updateGestureHand();createGesture(hit);
+   place3DHand(hit);createGesture(hit);
    if(touchMode==='tap'){
      window.setTimeout(()=>{activeStamps.forEach(s=>s.active=false);},70);
    }
  });
  canvas.addEventListener('pointermove',event=>{
-   if(activeStamps.length)updateHandCursor(event);
-   if(!activeStamps.length||touchMode==='tap')return;
+   if(!activeStamps.length)return;
    const hit=hitTarget(event);
-   if(hit)moveGesture(hit);
+   if(hit){place3DHand(hit);if(touchMode!=='tap')moveGesture(hit);}
  });
- canvas.addEventListener('pointerleave',()=>{if(!activeStamps.length)document.querySelector('#handCursor').classList.remove('visible');});
+ canvas.addEventListener('pointerleave',()=>{if(!activeStamps.length)hide3DHand();});
  canvas.addEventListener('pointerup',releaseGesture);
  canvas.addEventListener('pointercancel',releaseGesture);
  document.querySelectorAll('[data-target]').forEach(b=>b.addEventListener('click',()=>setTarget(b.dataset.target)));
  document.querySelectorAll('[data-touch]').forEach(b=>b.addEventListener('click',()=>{
    touchMode=b.dataset.touch;
    document.querySelectorAll('[data-touch]').forEach(x=>x.classList.toggle('active',x.dataset.touch===touchMode));
-   updateGestureHand();
+   pose3DHand();
  }));
  document.querySelector('#physicsToggle').addEventListener('click',()=>setPhysicsEnabled(!physicsEnabled));
  document.querySelector('#resetPhysics').addEventListener('click',()=>{
    stamps.forEach(s=>{s.amount=0;s.velocity=0;s.targetAmount=0;s.active=false;s.knead=false;});
-   activeStamps=[];activeStamp=null;document.querySelector('#handCursor').classList.remove('visible');syncStampUniforms();
+   activeStamps=[];activeStamp=null;hide3DHand();syncStampUniforms();
  });
  const springControls=['stiffness','damping','radius','strength'];
  springControls.forEach(id=>{
@@ -410,7 +435,7 @@ try{
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
  new ResizeObserver(resize).observe(stage);resize();
  const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);updateSoftTouch(dt);controls.update();renderer.render(scene,camera);}animate();
- window.__softTouchEmma={model,morphMeshes,clips,mixer,targetMeshes,stamps,physicsEnabled,touchMode,activeStamps};
+ window.__softTouchEmma={model,morphMeshes,clips,mixer,targetMeshes,stamps,physicsEnabled,touchMode,activeStamps,handRoot,fingerChains};
 }catch(err){console.error(err);loadState.innerHTML='モデルの読み込みに失敗しました。<br>通信状態を確認してページを再読み込みしてください。<br><small>'+String(err).replace(/[<>&]/g,'')+'</small>';}
 </script>
 </body></html>
