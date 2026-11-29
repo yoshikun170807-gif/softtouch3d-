@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<title>SoftTouch 3D | Prototype 10 Emma 3D Hand Contact</title>
+<title>SoftTouch 3D | Prototype 11 Emma Localized Contact</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none}
@@ -46,10 +46,10 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
 </head>
 <body>
 <div id="app">
-<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 10</div><div class="sub">Emma · articulated 3D hand · fingertip contact · soft-touch deformation</div></div><span class="tag">3D HAND CONTACT EDITION</span></div></header>
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 11</div><div class="sub">Emma · articulated 3D hand · localized fingertip contact · stable deformation</div></div><span class="tag">LOCALIZED TOUCH EDITION</span></div></header>
 <main id="stage">
  <div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div>
- <div id="hint">手の動作を選んでモデルをタッチ · 空白をドラッグして視点操作</div>
+ <div id="hint">指先の近くだけを穏やかに変形 · 空白をドラッグして視点操作</div>
  <div id="viewTools">
   <button class="viewBtn" id="zoomIn" aria-label="拡大">＋</button>
   <button class="viewBtn" id="zoomOut" aria-label="縮小">−</button>
@@ -89,15 +89,15 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
   <button class="btn smallBtn active" id="physicsToggle">物理演算 ON</button>
  </div>
  <div class="physicsBox">
-  <div class="rangeRow"><label for="stiffness">張力・弾力</label><input id="stiffness" type="range" min="10" max="100" value="62"><output id="stiffnessOut">62</output></div>
-  <div class="rangeRow"><label for="damping">減衰</label><input id="damping" type="range" min="5" max="100" value="78"><output id="dampingOut">78</output></div>
-  <div class="rangeRow"><label for="radius">影響範囲</label><input id="radius" type="range" min="15" max="65" value="42"><output id="radiusOut">42</output></div>
-  <div class="rangeRow"><label for="strength">操作の強さ</label><input id="strength" type="range" min="10" max="100" value="28"><output id="strengthOut">28</output></div>
+  <div class="rangeRow"><label for="stiffness">張力・弾力</label><input id="stiffness" type="range" min="10" max="100" value="66"><output id="stiffnessOut">66</output></div>
+  <div class="rangeRow"><label for="damping">減衰</label><input id="damping" type="range" min="5" max="100" value="88"><output id="dampingOut">88</output></div>
+  <div class="rangeRow"><label for="radius">影響範囲</label><input id="radius" type="range" min="10" max="45" value="18"><output id="radiusOut">18</output></div>
+  <div class="rangeRow"><label for="strength">操作の強さ</label><input id="strength" type="range" min="10" max="100" value="18"><output id="strengthOut">18</output></div>
   <div id="physicsReadout"><span id="physicsState">物理演算：準備中</span><span id="energyValue">変形 0%</span></div>
   <div class="meter"><i id="energyMeter"></i></div>
  </div>
  <div id="status"><span id="modelStatus">Emma：読み込み中</span><span class="pill">PC / iPhone</span></div>
- <div class="note">立体の手と関節付きの指がタッチ位置へ追従。指先の接触位置に合わせて身体・衣装の変形を駆動します。接触は簡易ソフト接触モデルです。</div>
+ <div class="note">局所変形を優先し、複数指の変形が重なっても全体の変位に上限を設定。指先の接触は簡易ソフト接触モデルです。</div>
 </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -198,20 +198,22 @@ try{
           for (int touchIndex = 0; touchIndex < ${STAMP_COUNT}; touchIndex++) {
             if (abs(uTouchTargets[touchIndex] - uMeshTarget) < 0.25) {
               vec3 touchDelta = transformed - uTouchCenters[touchIndex];
-              float safeRadius = max(uTouchRadii[touchIndex], 0.025);
+              float safeRadius = max(uTouchRadii[touchIndex], 0.035);
               float dist2 = dot(touchDelta, touchDelta);
-              float core = exp(-dist2 / (safeRadius * safeRadius * 1.12));
-              float rim = exp(-dist2 / (safeRadius * safeRadius * 3.2));
-              float shaped = core - 0.035 * rim;
-              float displacement = clamp(uTouchAmounts[touchIndex] * shaped, -0.020, 0.020);
+              float core = exp(-dist2 / (safeRadius * safeRadius * 0.62));
+              float rim = exp(-dist2 / (safeRadius * safeRadius * 2.1));
+              float shaped = core - 0.018 * rim;
+              float displacement = clamp(uTouchAmounts[touchIndex] * shaped, -0.006, 0.006);
               softTouchOffset += normalize(objectNormal) * displacement;
             }
           }
+          float totalOffset = length(softTouchOffset);
+          if (totalOffset > 0.008) softTouchOffset *= 0.008 / totalOffset;
           transformed += softTouchOffset;
         }`
      );
    };
-   mesh.material.customProgramCacheKey=()=>`softtouch-09-${mesh.name}-${meshTarget}`;
+   mesh.material.customProgramCacheKey=()=>`softtouch-11-${mesh.name}-${meshTarget}`;
    mesh.material.needsUpdate=true;
    physicsUniformsByMesh.push({mesh,enabledUniform,targetUniform});
  }
@@ -265,24 +267,24 @@ try{
  }
  function createGesture(hit){
    const point=skinnedHitPointLocal(hit),mesh=hit.object;
-   const radius=Number(document.querySelector('#radius').value)/100*.92;
+   const radius=Number(document.querySelector('#radius').value)/100*.55;
    const strength=Number(document.querySelector('#strength').value)/100;
    activeStamps=[];
    if(touchMode==='pinch'){
-     const pinchAmount=-Math.min(.014,strength*.014);
+     const pinchAmount=-Math.min(.0045,strength*.0045);
      const gap=radius*.30;
      activeStamps.push(allocateStamp(mesh,point,-gap,pinchAmount,radius*.72,true));
      activeStamps.push(allocateStamp(mesh,point,gap,pinchAmount,radius*.72,true));
    }else if(touchMode==='knead'){
-     const kneadAmount=-Math.min(.012,strength*.012);
+     const kneadAmount=-Math.min(.0038,strength*.0038);
      activeStamps.push(allocateStamp(mesh,point,0,kneadAmount,radius*1.08,true,true));
    }else if(touchMode==='tap'){
-     const tapAmount=-Math.min(.018,strength*.018);
+     const tapAmount=-Math.min(.0055,strength*.0055);
      const s=allocateStamp(mesh,point,0,tapAmount,radius*.82,false);
      s.targetAmount=0;s.velocity=0;
      activeStamps.push(s);
    }else{
-     const amount=(touchMode==='press'?-1:1)*Math.min(.020,strength*.020);
+     const amount=(touchMode==='press'?-1:1)*Math.min(.006,strength*.006);
      activeStamps.push(allocateStamp(mesh,point,0,amount,radius,true));
    }
    activeStamp=activeStamps[0]||null;
@@ -291,7 +293,7 @@ try{
  function moveGesture(hit){
    if(!activeStamps.length||touchMode==='tap')return;
    const point=skinnedHitPointLocal(hit);
-   const radius=Number(document.querySelector('#radius').value)/100*.92;
+   const radius=Number(document.querySelector('#radius').value)/100*.55;
    activeStamps.forEach(s=>{
      s.desiredCenter.copy(point);s.desiredCenter.x+=s.offsetX;
      if(s.knead){s.baseCenter.copy(point);s.baseCenter.x+=s.offsetX;}
@@ -410,13 +412,13 @@ try{
      else{
        s.velocity+=(-k*s.amount-c*s.velocity)*dt;
        s.amount+=s.velocity*dt;
-       s.amount=THREE.MathUtils.clamp(s.amount,-.020,.020);
+       s.amount=THREE.MathUtils.clamp(s.amount,-.006,.006);
        if(Math.abs(s.amount)<.0005&&Math.abs(s.velocity)<.001){s.amount=0;s.velocity=0;s.targetAmount=0;}
      }
      energy=Math.max(energy,Math.abs(s.amount));
    }
    syncStampUniforms();
-   const pct=Math.min(100,Math.round(energy/.020*100));
+   const pct=Math.min(100,Math.round(energy/.008*100));
    document.querySelector('#energyValue').textContent=`変形 ${pct}%`;
    document.querySelector('#energyMeter').style.width=pct+'%';
  }
