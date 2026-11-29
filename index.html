@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101522">
+<title>SoftTouch 3D | Prototype 04.2</title>
+<style>
+:root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{z-index:2;padding:11px 15px;background:linear-gradient(180deg,#0a0f19f5,#0a0f19bb);border-bottom:1px solid #293448}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{font-weight:800;letter-spacing:.04em}.tag{font-size:10px;color:#07131c;background:var(--accent);padding:4px 8px;border-radius:99px;font-weight:800}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+#stage{position:relative;flex:1;min-height:0}canvas{display:block;width:100%;height:100%;outline:none}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:7px 11px;background:#111a2acc;border:1px solid #344157;border-radius:99px;color:#dce8f5;font-size:11px;white-space:nowrap;pointer-events:none}
+#panel{z-index:3;background:rgba(17,24,38,.97);border-top:1px solid var(--line);padding:9px 12px max(10px,env(safe-area-inset-bottom));display:grid;gap:8px}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn{border:1px solid #3a4960;background:#202c40;color:#f4f7fb;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:650;cursor:pointer}.btn.active{background:#16445a;border-color:#54bde9;color:#c8f1ff}
+.control{display:grid;grid-template-columns:82px 1fr 38px;gap:8px;align-items:center;font-size:11px;color:#d6deea}.control input{width:100%;accent-color:#7dd3fc}.value{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+#status{font-size:10px;color:#9cabc0;display:flex;justify-content:space-between;gap:8px}.pill{padding:3px 7px;border:1px solid #35445b;border-radius:99px}
+@media(min-width:760px){#app{display:grid;grid-template-rows:auto 1fr}header{grid-column:1/-1}#stage{grid-row:2}#panel{position:absolute;right:16px;bottom:16px;width:320px;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px #0007}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 04.2</div><div class="sub">フォトリアル志向の顔・髪・表情切り替え・身体と衣装の変形</div></div><span class="tag">FACE EDITION</span></div></header>
+<main id="stage"><div id="loadState" style="position:absolute;inset:0;display:grid;place-items:center;color:#dce8f5;font-size:13px;z-index:0;pointer-events:none">3Dエンジンを読み込み中…</div><div id="hint">顔の表情を切り替え · 身体または衣装をドラッグ</div></main>
+<section id="panel">
+ <div class="toolbar">
+  <button class="btn active" data-target="cloth">衣装を操作</button><button class="btn" data-target="body">身体を操作</button><button class="btn" id="reset">形状リセット</button>
+ </div>
+ <div class="toolbar" id="expressions">
+  <button class="btn active" data-expression="neutral">通常</button>
+  <button class="btn" data-expression="smile">笑顔</button>
+  <button class="btn" data-expression="surprised">驚き</button>
+ </div>
+ <div class="toolbar"><button class="btn active" id="gravity">重力 ON</button><button class="btn" id="wire">メッシュ表示</button><button class="btn" id="showBody">身体表示</button></div>
+ <div class="control"><label for="stiff">張力・弾力</label><input id="stiff" type="range" min="20" max="100" value="76"><span class="value" id="stiffV">76</span></div>
+ <div class="control"><label for="damp">減衰</label><input id="damp" type="range" min="1" max="35" value="14"><span class="value" id="dampV">14</span></div>
+ <div class="control"><label for="radius">影響範囲</label><input id="radius" type="range" min="12" max="60" value="32"><span class="value" id="radiusV">32</span></div>
+ <div class="control"><label for="power">操作の強さ</label><input id="power" type="range" min="30" max="200" value="100"><span class="value" id="powerV">100%</span></div>
+ <div id="status"><span id="mode">対象：衣装</span><span class="pill">PC / iPhone 対応</span></div>
+</section>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script>
+window.__softTouchReady = false;
+window.setTimeout(() => {
+ const state = document.querySelector('#loadState');
+ if (state && !window.__softTouchReady) {
+  state.style.display = 'grid';
+  state.style.padding = '24px';
+  state.style.textAlign = 'center';
+  state.style.lineHeight = '1.8';
+  state.innerHTML = '3Dエンジンの応答待ちが続いています。<br>このHTMLをアプリ内プレビューではなく、HTTPS対応のWebサーバー上でSafari / Chromeから開いてください。<br><small style="color:#9cabc0">Three.jsをCDNから読み込むため、ネット接続と外部モジュールの読み込み許可が必要です。</small>';
+ }
+}, 9000);
+</script>
+<script type="module">
+try {
+const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+const {OrbitControls} = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js');
+const stage=document.querySelector('#stage');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101522);scene.fog=new THREE.Fog(0x101522,7,16);
+const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,.50,7.1);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.appendChild(renderer.domElement);window.__softTouchReady=true;document.querySelector('#loadState').style.display='none';
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,.12,0);controls.minDistance=3.5;controls.maxDistance=9;
+scene.add(new THREE.HemisphereLight(0xc9e5ff,0x34283a,2.0));
+const key=new THREE.DirectionalLight(0xffe4d0,3.2);key.position.set(-3,5,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0x69bfff,2.4);rim.position.set(4,2,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:0x1a2434,roughness:.92}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.75;scene.add(floor);
+const grid=new THREE.GridHelper(10,20,0x34445d,0x263349);grid.position.y=-1.74;scene.add(grid);
+
+const params={gravity:true,wire:false,stiff:76,damp:14,radius:32,power:100};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+
+// Ring profile gives the torso a shoulder / waist / hip silhouette rather than a sphere.
+const profile=[
+ [-1.02,.34,.25],[-.88,.43,.29],[-.62,.48,.30],[-.35,.39,.25],
+ [-.08,.34,.235],[.20,.38,.255],[.48,.49,.30],[.70,.53,.30],[.86,.39,.245],[.94,.23,.19]
+];
+function sampleProfile(y){
+ let i=0;while(i<profile.length-2&&profile[i+1][0]<y)i++;
+ const a=profile[i],b=profile[i+1],t=clamp((y-a[0])/(b[0]-a[0]),0,1);
+ return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+}
+class SoftTorso{
+ constructor(name,offset,color,roughness,segments=32,rows=28){
+  this.name=name;this.segments=segments;this.rows=rows;this.offset=offset;this.base=[];this.prev=[];this.vel=[];
+  const positions=[],indices=[];
+  for(let j=0;j<=rows;j++){
+   const t=j/rows,y=-1.02+t*1.96,[rx,rz]=sampleProfile(y);
+   for(let i=0;i<=segments;i++){
+    const a=i/segments*Math.PI*2;
+    const x=Math.cos(a)*(rx+offset),z=Math.sin(a)*(rz+offset);
+    positions.push(x,y,z);this.base.push(x,y,z);
+   }
+  }
+  this.prev=Float32Array.from(this.base);
+  for(let j=0;j<rows;j++)for(let i=0;i<segments;i++){
+   const a=j*(segments+1)+i,b=a+1,c=a+(segments+1),d=c+1;
+   indices.push(a,c,b,b,c,d);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();
+  this.p=g.attributes.position.array;
+  const mat=new THREE.MeshStandardMaterial({color,roughness,metalness:name==='cloth'?.04:0,side:THREE.DoubleSide});
+  this.mesh=new THREE.Mesh(g,mat);this.mesh.userData.soft=this;scene.add(this.mesh);this.material=mat;
+  this.constraints=this.makeConstraints();this.drag=null;
+ }
+ makeConstraints(){
+  const edges=new Map(),out=[],cols=this.segments+1,add=(a,b,type)=>{
+   if(a>b)[a,b]=[b,a];const k=a+':'+b;if(edges.has(k))return;edges.set(k,1);
+   const ia=a*3,ib=b*3,dx=this.base[ib]-this.base[ia],dy=this.base[ib+1]-this.base[ia+1],dz=this.base[ib+2]-this.base[ia+2];
+   out.push({a,b,rest:Math.hypot(dx,dy,dz),type});
+  };
+  for(let j=0;j<=this.rows;j++)for(let i=0;i<=this.segments;i++){
+   const a=j*cols+i;
+   if(i<this.segments)add(a,a+1,0);
+   if(j<this.rows)add(a,a+cols,0);
+   if(i<this.segments&&j<this.rows){add(a,a+cols+1,1);add(a+1,a+cols,1);}
+   if(i<this.segments-1)add(a,a+2,2);
+   if(j<this.rows-1)add(a,a+2*cols,2);
+  }
+  // Weld the duplicated UV seam so the torso behaves as one continuous shell.
+  for(let j=0;j<=this.rows;j++){
+   const left=j*cols,right=j*cols+this.segments;
+   add(left,right,0);
+   if(j<this.rows){
+    add(left+cols,right,1);
+    add(left,right+cols,1);
+   }
+  }
+  return out;
+ }
+ pick(worldPoint){
+  const local=this.mesh.worldToLocal(worldPoint.clone()),n=this.p.length/3,weights=new Float32Array(n);
+  let min=1e9,idx=0;
+  for(let i=0;i<n;i++){const q=i*3,d=Math.hypot(this.p[q]-local.x,this.p[q+1]-local.y,this.p[q+2]-local.z);if(d<min){min=d;idx=i;}}
+  const radius=params.radius/100*.9;
+  for(let i=0;i<n;i++){const q=i*3,d=Math.hypot(this.p[q]-local.x,this.p[q+1]-local.y,this.p[q+2]-local.z),t=clamp(1-d/radius,0,1);weights[i]=t*t*(3-2*t);}
+  this.drag={weights,origin:local.clone(),target:local.clone(),anchor:idx};
+ }
+ move(worldPoint){if(this.drag)this.drag.target.copy(this.mesh.worldToLocal(worldPoint.clone()));}
+ step(dt){
+  const n=this.p.length/3,damping=Math.exp(-params.damp*.2*dt),gravity=params.gravity?-1.0:0;
+  for(let i=0;i<n;i++){const q=i*3,x=this.p[q],y=this.p[q+1],z=this.p[q+2],vx=(x-this.prev[q])*damping,vy=(y-this.prev[q+1])*damping,vz=(z-this.prev[q+2])*damping;this.prev[q]=x;this.prev[q+1]=y;this.prev[q+2]=z;this.p[q]=x+vx;this.p[q+1]=y+vy+gravity*dt*dt;this.p[q+2]=z+vz;}
+  if(this.drag){
+   const dx=(this.drag.target.x-this.drag.origin.x)*params.power/100,dy=(this.drag.target.y-this.drag.origin.y)*params.power/100,dz=(this.drag.target.z-this.drag.origin.z)*params.power/100;
+   for(let i=0;i<n;i++){const w=this.drag.weights[i];if(w<.001)continue;const q=i*3,k=w*.42;this.p[q]+=dx*k;this.p[q+1]+=dy*k;this.p[q+2]+=dz*k;}
+   this.drag.origin.x+=dx*.45;this.drag.origin.y+=dy*.45;this.drag.origin.z+=dz*.45;
+  }
+  const stiff=params.stiff/100;
+  for(let iter=0;iter<5;iter++){
+   for(const c of this.constraints){
+    const ia=c.a*3,ib=c.b*3,dx=this.p[ib]-this.p[ia],dy=this.p[ib+1]-this.p[ia+1],dz=this.p[ib+2]-this.p[ia+2],len=Math.hypot(dx,dy,dz)||1e-6;
+    const alpha=c.type===0?stiff*.84:c.type===1?stiff*.45:stiff*.20;
+    const corr=(len-c.rest)/len*alpha*.5;
+    const x=dx*corr,y=dy*corr,z=dz*corr;
+    this.p[ia]+=x;this.p[ia+1]+=y;this.p[ia+2]+=z;this.p[ib]-=x;this.p[ib+1]-=y;this.p[ib+2]-=z;
+   }
+   // Shape memory differs by material: skin is firmer, cloth can wrinkle and relax.
+   const memory=this.name==='body'?.012:.004;
+   for(let i=0;i<n;i++){const q=i*3;this.p[q]+=(this.base[q]-this.p[q])*memory;this.p[q+1]+=(this.base[q+1]-this.p[q+1])*memory;this.p[q+2]+=(this.base[q+2]-this.p[q+2])*memory;}
+   if(this.name==='cloth')this.collideBody();
+  }
+  this.mesh.geometry.attributes.position.needsUpdate=true;this.mesh.geometry.computeVertexNormals();
+ }
+ collideBody(){
+  for(let j=0;j<=this.rows;j++)for(let i=0;i<=this.segments;i++){
+   const q=(j*(this.segments+1)+i)*3,y=this.p[q+1],[rx,rz]=sampleProfile(y);
+   const x=this.p[q],z=this.p[q+2],limit=(x*x)/(rx*rx)+(z*z)/(rz*rz);
+   if(limit<1.035){const s=Math.sqrt(1.035/Math.max(limit,.0001));this.p[q]=x*s;this.p[q+2]=z*s;}
+  }
+ }
+ reset(){this.p.set(this.base);this.prev.set(this.base);this.drag=null;this.mesh.geometry.attributes.position.needsUpdate=true;this.mesh.geometry.computeVertexNormals();}
+}
+const body=new SoftTorso('body',0,0xc88f7c,.48,36,30);
+const cloth=new SoftTorso('cloth',.045,0x287da2,.32,36,30);
+
+// Procedural photorealism-oriented head: PBR skin, layered hair, eyes and switchable expressions.
+// This is a procedural preview model, not a scanned or production-grade human asset.
+const skin=new THREE.MeshStandardMaterial({color:0xd7a18d,roughness:.38});
+const skinLight=new THREE.MeshStandardMaterial({color:0xe5b5a0,roughness:.34});
+const hairMat=new THREE.MeshStandardMaterial({color:0x30201b,roughness:.28,metalness:.02});
+const hairHi=new THREE.MeshStandardMaterial({color:0x493027,roughness:.30});
+const scleraMat=new THREE.MeshStandardMaterial({color:0xf4eee8,roughness:.18});
+const irisMat=new THREE.MeshStandardMaterial({color:0x79523b,roughness:.22});
+const pupilMat=new THREE.MeshStandardMaterial({color:0x17131a,roughness:.16});
+const lipMat=new THREE.MeshStandardMaterial({color:0x9e5b5d,roughness:.34});
+const dark=new THREE.MeshStandardMaterial({color:0x263247,roughness:.72});
+function sphere(r,pos,scale,mat,parent=scene){const m=new THREE.Mesh(new THREE.SphereGeometry(r,40,28),mat);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;}
+function capsule(r,len,mat,pos,rot=[0,0,0],parent=scene){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,8,18),mat);m.position.set(...pos);m.rotation.set(...rot);parent.add(m);return m;}
+function tube(points,r,mat,parent){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,32,r,8,false),mat);parent.add(mesh);return mesh;}
+
+const headGroup=new THREE.Group();headGroup.position.set(0,1.30,0);scene.add(headGroup);
+// Face oval and jaw.
+sphere(.34,[0,0,0],[.91,1.16,.86],skin,headGroup);
+sphere(.205,[0,-.205,.125],[.90,.72,.79],skin,headGroup);
+// Ears.
+sphere(.105,[-.305,-.005,0],[.48,.86,.42],skin,headGroup);
+sphere(.105,[.305,-.005,0],[.48,.86,.42],skin,headGroup);
+// Eye sockets, sclera, irises, pupils and catchlights.
+const eyeParts=[];
+for(const side of [-1,1]){
+ const x=side*.135;
+ const socket=sphere(.082,[x,.075,.265],[1.12,.72,.48],skinLight,headGroup);
+ const eye=sphere(.066,[x,.075,.292],[1.02,.78,.48],scleraMat,headGroup);
+ const iris=sphere(.034,[x,.073,.319],[1,1,.48],irisMat,headGroup);
+ const pupil=sphere(.018,[x,.073,.334],[1,1,.42],pupilMat,headGroup);
+ const glint=sphere(.009,[x-.009,.087,.342],[1,1,.45],scleraMat,headGroup);
+ const brow=tube([[x-side*.07,.16,.278],[x,.185,.295],[x+side*.07,.16,.278]],.012,hairMat,headGroup);
+ eyeParts.push({eye,iris,pupil,glint,brow});
+ // Upper eyelid accent.
+ tube([[x-.075,.095,.30],[x,.132,.315],[x+.075,.095,.30]],.008,hairMat,headGroup);
+}
+// Nose bridge and tip.
+sphere(.040, [0,-.005,.29],[.65,1.55,.75],skinLight,headGroup);
+sphere(.052,[0,-.075,.315],[.95,.65,.80],skin,headGroup);
+sphere(.014,[-.031,-.088,.323],[1,.75,.55],skinLight,headGroup);
+sphere(.014,[.031,-.088,.323],[1,.75,.55],skinLight,headGroup);
+// Mouth and cheek color details are rebuilt per expression.
+let mouthMesh=null, mouthInner=null, cheekL=null, cheekR=null;
+function setExpression(name){
+ if(mouthMesh){headGroup.remove(mouthMesh);mouthMesh.geometry.dispose();}
+ if(mouthInner){headGroup.remove(mouthInner);mouthInner.geometry.dispose();}
+ if(cheekL){headGroup.remove(cheekL);headGroup.remove(cheekR);}
+ if(name==='smile'){
+  mouthMesh=tube([[-.085,-.17,.292],[-.045,-.195,.31],[0,-.202,.315],[.045,-.195,.31],[.085,-.17,.292]],.012,lipMat,headGroup);
+  cheekL=sphere(.045,[-.19,-.105,.235],[1,.48,.25],new THREE.MeshStandardMaterial({color:0xd98e88,transparent:true,opacity:.27,roughness:.5}),headGroup);
+  cheekR=sphere(.045,[.19,-.105,.235],[1,.48,.25],new THREE.MeshStandardMaterial({color:0xd98e88,transparent:true,opacity:.27,roughness:.5}),headGroup);
+ }else if(name==='surprised'){
+  mouthMesh=sphere(.035,[0,-.18,.305],[.72,1.35,.42],lipMat,headGroup);
+  mouthInner=sphere(.022,[0,-.18,.321],[.7,1.1,.4],pupilMat,headGroup);
+ }else{
+  mouthMesh=tube([[-.075,-.18,.294],[-.035,-.185,.307],[.035,-.185,.307],[.075,-.18,.294]],.010,lipMat,headGroup);
+ }
+ eyeParts.forEach(({eye,iris,pupil,glint,brow})=>{
+  const surprised=name==='surprised';
+  eye.scale.y=surprised?.92:.78;
+  iris.position.y=surprised?.082:.073;pupil.position.y=iris.position.y;glint.position.y=iris.position.y+.014;
+  brow.position.y=surprised?.025:0;
+ });
+ document.querySelectorAll('[data-expression]').forEach(b=>b.classList.toggle('active',b.dataset.expression===name));
+}
+setExpression('neutral');
+document.querySelectorAll('[data-expression]').forEach(b=>b.addEventListener('click',()=>setExpression(b.dataset.expression)));
+
+// Hair cap, fringe, side locks and back volume.
+const cap=new THREE.Mesh(new THREE.SphereGeometry(.355,48,32,0,Math.PI*2,0,Math.PI*.60),hairMat);
+cap.position.set(0,.105,-.012);cap.scale.set(1.03,1.0,.98);headGroup.add(cap);
+for(let i=0;i<9;i++){
+ const x=-.25+i*.0625;
+ const y=.145+Math.sin((i/8)*Math.PI)*.035;
+ const bang=sphere(.105,[x,y,.245],[.42,1.18,.52],i%3===0?hairHi:hairMat,headGroup);
+ bang.rotation.z=(x/.25)*-.16;
+}
+sphere(.29,[0,-.09,-.13],[1.02,1.20,.72],hairMat,headGroup);
+capsule(.075,.42,hairMat,[-.29,-.20,-.015],[0,0,-.12],headGroup);
+capsule(.075,.42,hairMat,[.29,-.20,-.015],[0,0,.12],headGroup);
+// Neck and limbs.
+capsule(.115,.20,skin,[0,1.00,0]);
+capsule(.115,.68,skin,[-.60,.25,0],[0,0,-.36]);capsule(.115,.68,skin,[.60,.25,0],[0,0,.36]);
+sphere(.13,[-.82,-.10,0],[1,1.15,1],skin);sphere(.13,[.82,-.10,0],[1,1.15,1],skin);
+capsule(.17,.72,dark,[-.25,-1.22,0]);capsule(.17,.72,dark,[.25,-1.22,0]);
+
+let active='cloth',selected=null,dragging=false;
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),dragPlane=new THREE.Plane(),planePoint=new THREE.Vector3();
+const el=renderer.domElement;
+function ndc(e){const r=el.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;}
+function setTarget(t){active=t;document.querySelectorAll('[data-target]').forEach(b=>b.classList.toggle('active',b.dataset.target===t));document.querySelector('#mode').textContent='対象：'+(t==='cloth'?'衣装':'身体');}
+document.querySelectorAll('[data-target]').forEach(b=>b.addEventListener('click',()=>setTarget(b.dataset.target)));
+document.querySelector('#reset').addEventListener('click',()=>{body.reset();cloth.reset();});
+const gravityBtn=document.querySelector('#gravity');gravityBtn.addEventListener('click',()=>{params.gravity=!params.gravity;gravityBtn.textContent='重力 '+(params.gravity?'ON':'OFF');gravityBtn.classList.toggle('active',params.gravity);});
+const wireBtn=document.querySelector('#wire');wireBtn.addEventListener('click',()=>{params.wire=!params.wire;body.material.wireframe=params.wire;cloth.material.wireframe=params.wire;wireBtn.classList.toggle('active',params.wire);});
+document.querySelector('#showBody').addEventListener('click',e=>{body.mesh.visible=!body.mesh.visible;e.currentTarget.classList.toggle('active',body.mesh.visible);});
+for(const id of ['stiff','damp','radius','power']){const el2=document.querySelector('#'+id),out=document.querySelector('#'+id+'V');el2.addEventListener('input',()=>{params[id]=Number(el2.value);out.textContent=id==='power'?el2.value+'%':el2.value;});}
+function start(e){
+ ndc(e);raycaster.setFromCamera(pointer,camera);const obj=active==='cloth'?cloth:body;
+ const hit=raycaster.intersectObject(obj.mesh,false)[0];if(!hit)return false;
+ dragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),hit.point);obj.pick(hit.point);selected=obj;dragging=true;controls.enabled=false;return true;
+}
+el.addEventListener('pointerdown',e=>{if(start(e)){el.setPointerCapture(e.pointerId);document.querySelector('#hint').textContent='変形中 · 指を離すと弾力で戻ります';}});
+el.addEventListener('pointermove',e=>{if(!dragging||!selected)return;ndc(e);raycaster.setFromCamera(pointer,camera);if(raycaster.ray.intersectPlane(dragPlane,planePoint))selected.move(planePoint);});
+function end(){dragging=false;if(selected){selected.drag=null;selected=null;}controls.enabled=true;document.querySelector('#hint').textContent='顔の表情を切り替え · 身体または衣装をドラッグ';}
+el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+new ResizeObserver(resize).observe(stage);resize();
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.02);body.step(dt);cloth.step(dt);controls.update();renderer.render(scene,camera);}animate();
+} catch (err) {
+ console.error(err);
+ const state=document.querySelector('#loadState');
+ if(state){state.style.display='grid';state.style.padding='24px';state.style.textAlign='center';state.style.lineHeight='1.7';state.innerHTML='3Dエンジンの読み込みに失敗しました。<br>インターネット接続を確認して、ページを再読み込みしてください。<br><small style="color:#9cabc0">'+String(err).replace(/[<>&]/g,'')+'</small>';}
+}
+</script>
+</body></html>
