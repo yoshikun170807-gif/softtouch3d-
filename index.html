@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<title>SoftTouch 3D | Prototype 05 Emma</title>
+<title>SoftTouch 3D | Prototype 06 Emma Physics</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none}
@@ -18,12 +18,22 @@ header{z-index:2;padding:10px 14px;background:linear-gradient(180deg,#0a0f19f5,#
 .sectionLabel{font-size:10px;color:#9cabc0;font-weight:750;letter-spacing:.08em}.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn{border:1px solid #3a4960;background:#202c40;color:#f4f7fb;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:650;cursor:pointer}.btn.active{background:#16445a;border-color:#54bde9;color:#c8f1ff}.btn:disabled{opacity:.45}
 #status{font-size:10px;color:#9cabc0;display:flex;justify-content:space-between;gap:8px;align-items:center}.pill{padding:3px 7px;border:1px solid #35445b;border-radius:99px}.note{font-size:10px;color:#aab6c8;line-height:1.5}
 @media(min-width:760px){#app{display:grid;grid-template-rows:auto 1fr}header{grid-column:1/-1}#stage{grid-row:2}#panel{position:absolute;right:16px;bottom:16px;width:340px;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px #0007}}
+
+.physicsBox{display:grid;gap:7px;padding:8px;border:1px solid #344157;border-radius:12px;background:#141e2e}
+.rangeRow{display:grid;grid-template-columns:82px 1fr 34px;gap:8px;align-items:center;font-size:11px;color:#c5d0df}
+.rangeRow input{width:100%;accent-color:#7dd3fc}
+.rangeRow output{text-align:right;color:#dce8f5;font-variant-numeric:tabular-nums}
+#physicsReadout{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#aab6c8}
+.meter{height:5px;border-radius:99px;background:#273449;overflow:hidden}
+.meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a7f3d0);transition:width .08s linear}
+.smallBtn{padding:7px 9px;font-size:11px}
+
 </style>
 </head>
 <body>
 <div id="app">
-<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 05</div><div class="sub">Emma · rigged 3D model · facial expressions · animation</div></div><span class="tag">EMMA EDITION</span></div></header>
-<main id="stage"><div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div><div id="hint">ドラッグで視点を回転 · ピンチで拡大縮小</div></main>
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 06</div><div class="sub">Emma · rigged 3D model · soft-body touch · cloth interaction</div></div><span class="tag">PHYSICS EDITION</span></div></header>
+<main id="stage"><div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div><div id="hint">モデルをタップして押す · ドラッグして変形 · 空白をドラッグして視点操作</div></main>
 <section id="panel">
  <div class="sectionLabel">表情</div>
  <div class="toolbar" id="expressions">
@@ -39,8 +49,28 @@ header{z-index:2;padding:10px 14px;background:linear-gradient(180deg,#0a0f19f5,#
   <button class="btn" data-motion="Talk">Talk</button>
   <button class="btn" data-motion="Confident">Confident</button>
  </div>
- <div id="status"><span id="modelStatus">モデル：Emma 読み込み完了</span><span class="pill">PC / iPhone</span></div>
- <div class="note">※今回は高品質モデルの導入段階です。身体・衣装を押す／引く物理変形は次の工程で接続します。</div>
+ <div class="sectionLabel">物理演算ターゲット</div>
+ <div class="toolbar" id="targets">
+  <button class="btn active" data-target="body">身体を操作</button>
+  <button class="btn" data-target="clothes">衣装を操作</button>
+  <button class="btn smallBtn" id="resetPhysics">変形リセット</button>
+ </div>
+ <div class="sectionLabel">触れ方</div>
+ <div class="toolbar" id="touchModes">
+  <button class="btn active" data-touch="press">押す</button>
+  <button class="btn" data-touch="pull">引く</button>
+  <button class="btn smallBtn active" id="physicsToggle">物理演算 ON</button>
+ </div>
+ <div class="physicsBox">
+  <div class="rangeRow"><label for="stiffness">張力・弾力</label><input id="stiffness" type="range" min="10" max="100" value="72"><output id="stiffnessOut">72</output></div>
+  <div class="rangeRow"><label for="damping">減衰</label><input id="damping" type="range" min="5" max="100" value="48"><output id="dampingOut">48</output></div>
+  <div class="rangeRow"><label for="radius">影響範囲</label><input id="radius" type="range" min="10" max="55" value="28"><output id="radiusOut">28</output></div>
+  <div class="rangeRow"><label for="strength">操作の強さ</label><input id="strength" type="range" min="10" max="100" value="65"><output id="strengthOut">65</output></div>
+  <div id="physicsReadout"><span id="physicsState">物理演算：準備中</span><span id="energyValue">変形 0%</span></div>
+  <div class="meter"><i id="energyMeter"></i></div>
+ </div>
+ <div id="status"><span id="modelStatus">Emma：読み込み中</span><span class="pill">PC / iPhone</span></div>
+ <div class="note">身体・衣装のメッシュに、スキンアニメーション後のソフトな変形を追加。押す／引く操作とバネ復元に対応。</div>
 </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -69,7 +99,171 @@ try{
  model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());const targetHeight=2.42;const scale=targetHeight/Math.max(size.y,.001);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);model.updateMatrixWorld(true);
  const fitted=new THREE.Box3().setFromObject(model);const fittedSize=fitted.getSize(new THREE.Vector3());controls.target.set(0,fittedSize.y*.51,0);camera.position.set(0,fittedSize.y*.52,Math.max(4.0,fittedSize.y*1.95));controls.update();
  // Morph-target facial expressions are driven on every compatible skinned mesh.
+
  const morphMeshes=[];model.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences)morphMeshes.push(o);});
+
+ // Soft-touch deformation is applied after skeletal skinning in the vertex shader.
+ // This preserves Emma's rig and animation while adding a local spring-like surface response.
+ const STAMP_COUNT=8;
+ const touchCenters=new Float32Array(STAMP_COUNT*3);
+ const touchAmounts=new Float32Array(STAMP_COUNT);
+ const touchRadii=new Float32Array(STAMP_COUNT);
+ const touchTargets=new Float32Array(STAMP_COUNT);
+ const stamps=Array.from({length:STAMP_COUNT},()=>({
+   center:new THREE.Vector3(),amount:0,velocity:0,targetAmount:0,radius:.24,target:0,active:false
+ }));
+ let stampCursor=0, selectedTarget='body', touchMode='press', physicsEnabled=true, activeStamp=null;
+ const targetMeshes={body:[],clothes:[]};
+ model.traverse(o=>{
+   if(!o.isSkinnedMesh)return;
+   if(o.name==='Body'||o.name==='Skin_formal'){targetMeshes.body.push(o);o.userData.softTouchTarget=0;}
+   if(o.name==='Outfit_formal'){targetMeshes.clothes.push(o);o.userData.softTouchTarget=1;}
+   if(o.name==='Body'||o.name==='Skin_formal'||o.name==='Outfit_formal')o.frustumCulled=false;
+ });
+ const physicsUniformsByMesh=[];
+ for(const mesh of [...targetMeshes.body,...targetMeshes.clothes]){
+   const meshTarget=mesh.userData.softTouchTarget;
+   const enabledUniform={value:1};
+   const targetUniform={value:meshTarget};
+   const oldCompile=mesh.material.onBeforeCompile;
+   mesh.material.onBeforeCompile=(shader,renderer)=>{
+     if(oldCompile)oldCompile(shader,renderer);
+     shader.uniforms.uTouchCenters={value:touchCenters};
+     shader.uniforms.uTouchAmounts={value:touchAmounts};
+     shader.uniforms.uTouchRadii={value:touchRadii};
+     shader.uniforms.uTouchTargets={value:touchTargets};
+     shader.uniforms.uPhysicsEnabled=enabledUniform;
+     shader.uniforms.uMeshTarget=targetUniform;
+     shader.vertexShader=shader.vertexShader.replace(
+       '#include <common>',
+       `#include <common>
+        uniform vec3 uTouchCenters[${STAMP_COUNT}];
+        uniform float uTouchAmounts[${STAMP_COUNT}];
+        uniform float uTouchRadii[${STAMP_COUNT}];
+        uniform float uTouchTargets[${STAMP_COUNT}];
+        uniform float uPhysicsEnabled;
+        uniform float uMeshTarget;`
+     );
+     shader.vertexShader=shader.vertexShader.replace(
+       '#include <skinning_vertex>',
+       `#include <skinning_vertex>
+        if (uPhysicsEnabled > 0.5) {
+          vec3 softTouchOffset = vec3(0.0);
+          for (int touchIndex = 0; touchIndex < ${STAMP_COUNT}; touchIndex++) {
+            if (abs(uTouchTargets[touchIndex] - uMeshTarget) < 0.25) {
+              vec3 touchDelta = transformed - uTouchCenters[touchIndex];
+              float safeRadius = max(uTouchRadii[touchIndex], 0.025);
+              float falloff = exp(-dot(touchDelta, touchDelta) / (safeRadius * safeRadius * 0.58));
+              softTouchOffset += normalize(objectNormal) * (uTouchAmounts[touchIndex] * falloff);
+            }
+          }
+          transformed += softTouchOffset;
+        }`
+     );
+   };
+   mesh.material.customProgramCacheKey=()=>`softtouch-06-${mesh.name}-${meshTarget}`;
+   mesh.material.needsUpdate=true;
+   physicsUniformsByMesh.push({mesh,enabledUniform,targetUniform});
+ }
+ function syncStampUniforms(){
+   for(let i=0;i<STAMP_COUNT;i++){
+     const s=stamps[i],k=i*3;
+     touchCenters[k]=s.center.x;touchCenters[k+1]=s.center.y;touchCenters[k+2]=s.center.z;
+     touchAmounts[i]=s.amount;
+     touchRadii[i]=s.radius;
+     touchTargets[i]=s.target;
+   }
+ }
+ function setPhysicsEnabled(value){
+   physicsEnabled=value;
+   physicsUniformsByMesh.forEach(x=>x.enabledUniform.value=value?1:0);
+   document.querySelector('#physicsToggle').textContent=value?'物理演算 ON':'物理演算 OFF';
+   document.querySelector('#physicsToggle').classList.toggle('active',value);
+   document.querySelector('#physicsState').textContent=value?'物理演算：稼働中':'物理演算：停止中';
+ }
+ function setTarget(name){
+   selectedTarget=name;
+   document.querySelectorAll('[data-target]').forEach(b=>b.classList.toggle('active',b.dataset.target===name));
+   document.querySelector('#physicsState').textContent=`対象：${name==='body'?'身体':'衣装'} · ${physicsEnabled?'稼働中':'停止中'}`;
+ }
+ function createStamp(point,mesh){
+   const s=stamps[stampCursor++%STAMP_COUNT];
+   s.center.copy(mesh.worldToLocal(point.clone()));
+   s.target=mesh.userData.softTouchTarget;
+   s.radius=Number(document.querySelector('#radius').value)/100*.72;
+   const magnitude=Number(document.querySelector('#strength').value)/100*.145;
+   s.targetAmount=(touchMode==='press'?-1:1)*magnitude;
+   s.amount=s.targetAmount;s.velocity=0;s.active=true;
+   activeStamp=s;syncStampUniforms();
+ }
+ function moveStamp(point,mesh){
+   if(!activeStamp)return;
+   activeStamp.center.copy(mesh.worldToLocal(point.clone()));
+   activeStamp.radius=Number(document.querySelector('#radius').value)/100*.72;
+   const magnitude=Number(document.querySelector('#strength').value)/100*.145;
+   activeStamp.targetAmount=(touchMode==='press'?-1:1)*magnitude;
+   syncStampUniforms();
+ }
+ const raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2();
+ function hitTarget(event){
+   const rect=renderer.domElement.getBoundingClientRect();
+   pointerNdc.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
+   raycaster.setFromCamera(pointerNdc,camera);
+   const hits=raycaster.intersectObjects(targetMeshes[selectedTarget]||[],false);
+   return hits.length?hits[0]:null;
+ }
+ const canvas=renderer.domElement;canvas.style.touchAction='none';
+ canvas.addEventListener('pointerdown',event=>{
+   if(!physicsEnabled||!targetMeshes[selectedTarget].length)return;
+   const hit=hitTarget(event);if(!hit)return;
+   event.preventDefault();controls.enabled=false;
+   try{canvas.setPointerCapture(event.pointerId);}catch(e){}
+   createStamp(hit.point,hit.object);
+ });
+ canvas.addEventListener('pointermove',event=>{
+   if(!activeStamp)return;
+   const hit=hitTarget(event);
+   if(hit)moveStamp(hit.point,hit.object);
+ });
+ function endTouch(){if(activeStamp)activeStamp.active=false;activeStamp=null;controls.enabled=true;}
+ canvas.addEventListener('pointerup',endTouch);
+ canvas.addEventListener('pointercancel',endTouch);
+ document.querySelectorAll('[data-target]').forEach(b=>b.addEventListener('click',()=>setTarget(b.dataset.target)));
+ document.querySelectorAll('[data-touch]').forEach(b=>b.addEventListener('click',()=>{
+   touchMode=b.dataset.touch;
+   document.querySelectorAll('[data-touch]').forEach(x=>x.classList.toggle('active',x.dataset.touch===touchMode));
+ }));
+ document.querySelector('#physicsToggle').addEventListener('click',()=>setPhysicsEnabled(!physicsEnabled));
+ document.querySelector('#resetPhysics').addEventListener('click',()=>{
+   stamps.forEach(s=>{s.amount=0;s.velocity=0;s.targetAmount=0;s.active=false;});
+   activeStamp=null;syncStampUniforms();
+ });
+ const springControls=['stiffness','damping','radius','strength'];
+ springControls.forEach(id=>{
+   const input=document.getElementById(id),output=document.getElementById(id+'Out');
+   input.addEventListener('input',()=>{output.value=input.value;output.textContent=input.value;});
+ });
+ setTarget('body');setPhysicsEnabled(true);syncStampUniforms();
+ function updateSoftTouch(dt){
+   const stiffness=Number(document.querySelector('#stiffness').value);
+   const damping=Number(document.querySelector('#damping').value);
+   const k=10+stiffness*.48;
+   const c=2*Math.sqrt(k)*(damping/50);
+   let energy=0;
+   for(const s of stamps){
+     if(s.active){s.amount+=(s.targetAmount-s.amount)*Math.min(1,dt*22);}
+     else{
+       s.velocity+=(-k*s.amount-c*s.velocity)*dt;
+       s.amount+=s.velocity*dt;
+       if(Math.abs(s.amount)<.0007&&Math.abs(s.velocity)<.001){s.amount=0;s.velocity=0;s.targetAmount=0;}
+     }
+     energy=Math.max(energy,Math.abs(s.amount));
+   }
+   syncStampUniforms();
+   const pct=Math.min(100,Math.round(energy/.145*100));
+   document.querySelector('#energyValue').textContent=`変形 ${pct}%`;
+   document.querySelector('#energyMeter').style.width=pct+'%';
+ }
  function expression(name){
   const values={neutral:{},smile:{mouthSmileLeft:.78,mouthSmileRight:.78,cheekSquintLeft:.22,cheekSquintRight:.22},surprised:{eyeWideLeft:.78,eyeWideRight:.78,browInnerUp:.55,jawOpen:.24}};
   const v=values[name]||values.neutral;
@@ -81,11 +275,11 @@ try{
  const mixer=new THREE.AnimationMixer(model);const clips=gltf.animations||[];let currentAction=null;
  function motion(name){const clip=THREE.AnimationClip.findByName(clips,name);if(!clip)return;if(currentAction)currentAction.fadeOut(.18);const action=mixer.clipAction(clip);action.reset().fadeIn(.18).play();currentAction=action;document.querySelectorAll('[data-motion]').forEach(b=>b.classList.toggle('active',b.dataset.motion===name));}
  motion('Idle');document.querySelectorAll('[data-motion]').forEach(b=>b.addEventListener('click',()=>motion(b.dataset.motion)));
- loadState.style.display='none';document.querySelector('#modelStatus').textContent=`Emma：読み込み完了 · 表情 ${morphMeshes.length}メッシュ · モーション ${clips.length}種`;
+ loadState.style.display='none';document.querySelector('#modelStatus').textContent=`Emma：読み込み完了 · 身体 ${targetMeshes.body.length}メッシュ · 衣装 ${targetMeshes.clothes.length}メッシュ · モーション ${clips.length}種`;
  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
  new ResizeObserver(resize).observe(stage);resize();
- const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera);}animate();
- window.__softTouchEmma={model,morphMeshes,clips,mixer};
+ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);updateSoftTouch(dt);controls.update();renderer.render(scene,camera);}animate();
+ window.__softTouchEmma={model,morphMeshes,clips,mixer,targetMeshes,stamps,physicsEnabled};
 }catch(err){console.error(err);loadState.innerHTML='モデルの読み込みに失敗しました。<br>通信状態を確認してページを再読み込みしてください。<br><small>'+String(err).replace(/[<>&]/g,'')+'</small>';}
 </script>
 </body></html>
