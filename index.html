@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<title>SoftTouch 3D | Prototype 12 Emma Localized Contact</title>
+<title>SoftTouch 3D | Prototype 13 Emma Localized Contact</title>
 <style>
 :root{color-scheme:dark;--bg:#101522;--panel:#1b2434;--line:#344157;--muted:#aab6c8;--accent:#7dd3fc}
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#f5f7fb;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -42,20 +42,39 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
 .meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#a7f3d0);transition:width .08s linear}
 .smallBtn{padding:7px 9px;font-size:11px}
 
+
+#mobileControls{display:none;position:absolute;left:10px;right:10px;bottom:12px;z-index:4;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
+#mobileControls>*{pointer-events:auto}
+#stickBase{width:112px;height:112px;border-radius:50%;border:2px solid #8ba2bd88;background:#101a2bcc;display:grid;place-items:center;touch-action:none;box-shadow:0 4px 18px #0007}
+#stickKnob{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#a6e8ff,#3d9fc8);border:2px solid #e5f8ff;box-shadow:0 3px 10px #0008;transform:translate(0,0)}
+.stickWrap{display:flex;flex-direction:column;align-items:center;gap:3px;color:#dce8f5;font-size:10px}
+#contactButton,#stickModeToggle{border:1px solid #75c9ec;background:#16445aee;color:#effaff;border-radius:14px;padding:13px 14px;font-weight:800;font-size:12px;box-shadow:0 4px 16px #0007;touch-action:none}
+#contactButton{min-width:112px;min-height:54px}
+#stickModeToggle{position:absolute;right:0;top:-38px;padding:6px 9px;font-size:10px;background:#202c40ee;border-color:#506078}
+#aimDot{display:none;position:absolute;z-index:3;width:22px;height:22px;border:2px solid #8de3ff;border-radius:50%;box-shadow:0 0 0 5px #4cc8ff33;transform:translate(-50%,-50%);pointer-events:none}
+@media(max-width:759px) and (pointer:coarse){#mobileControls{display:flex}#stage{touch-action:pan-y} }
+
 </style>
 </head>
 <body>
 <div id="app">
-<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 12</div><div class="sub">Emma · articulated 3D hand · localized fingertip contact · stable deformation</div></div><span class="tag">BALANCED CONTACT EDITION</span></div></header>
+<header><div class="top"><div><div class="brand">SoftTouch 3D <span style="color:#7dd3fc">/</span> Prototype 13</div><div class="sub">Emma · articulated 3D hand · localized fingertip contact · stable deformation</div></div><span class="tag">MOBILE STICK CONTROL EDITION</span></div></header>
 <main id="stage">
  <div id="loadState">Emmaの3Dモデルを読み込み中…<br><small>初回は約10MBのモデルを読み込みます</small></div>
- <div id="hint">指先の近くを適度に沈み込ませる · 空白をドラッグして視点操作</div>
+ <div id="hint">スマホはスティックで接触位置を移動 · 接触ボタンで押す</div>
  <div id="viewTools">
   <button class="viewBtn" id="zoomIn" aria-label="拡大">＋</button>
   <button class="viewBtn" id="zoomOut" aria-label="縮小">−</button>
   <button class="viewBtn" id="viewReset" aria-label="視点リセット">↺</button>
   <button class="viewBtn" id="stageExpand" aria-label="モデルを大きく表示">⤢</button>
+ 
+ <div id="mobileControls" aria-label="スマホ用スティック操作">
+  <div class="stickWrap"><div id="stickBase"><div id="stickKnob"></div></div><small>接触位置</small></div>
+  <button id="contactButton" type="button">押して触れる</button>
+  <button id="stickModeToggle" type="button">操作：スティック</button>
  </div>
+ <div id="aimDot" aria-hidden="true"></div>
+</div>
 </main>
 <section id="panel">
  <div class="panelHead"><strong>操作パネル</strong><button class="btn" id="panelToggle">パネルを畳む ▲</button></div>
@@ -92,12 +111,12 @@ header{z-index:2;flex:0 0 auto;padding:8px 12px;background:linear-gradient(180de
   <div class="rangeRow"><label for="stiffness">張力・弾力</label><input id="stiffness" type="range" min="10" max="100" value="66"><output id="stiffnessOut">66</output></div>
   <div class="rangeRow"><label for="damping">減衰</label><input id="damping" type="range" min="5" max="100" value="88"><output id="dampingOut">88</output></div>
   <div class="rangeRow"><label for="radius">影響範囲</label><input id="radius" type="range" min="10" max="45" value="18"><output id="radiusOut">18</output></div>
-  <div class="rangeRow"><label for="strength">操作の強さ</label><input id="strength" type="range" min="10" max="100" value="18"><output id="strengthOut">18</output></div>
+  <div class="rangeRow"><label for="strength">操作の強さ</label><input id="strength" type="range" min="10" max="100" value="32"><output id="strengthOut">32</output></div>
   <div id="physicsReadout"><span id="physicsState">物理演算：準備中</span><span id="energyValue">変形 0%</span></div>
   <div class="meter"><i id="energyMeter"></i></div>
  </div>
  <div id="status"><span id="modelStatus">Emma：読み込み中</span><span class="pill">PC / iPhone</span></div>
- <div class="note">局所変形を維持しながら接触の沈み込みを強化。iPhoneの長押し文字選択も抑制しています。</div>
+ <div class="note">顔の変形を避け、胴体の局所変形を見やすく調整。スマホはスティック＋接触ボタン、PCはマウス操作。</div>
 </section>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -111,6 +130,7 @@ try{
  // iOS Safari: suppress long-press text selection and the contextual callout on the 3D stage.
  stage.addEventListener('contextmenu',e=>e.preventDefault());
  stage.addEventListener('selectstart',e=>e.preventDefault());
+ stage.addEventListener('contextmenu',e=>e.preventDefault());
 
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x101522);scene.fog=new THREE.Fog(0x101522,8,18);
  const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.22,4.55);
@@ -207,17 +227,17 @@ try{
               float core = exp(-dist2 / (safeRadius * safeRadius * 0.62));
               float rim = exp(-dist2 / (safeRadius * safeRadius * 2.1));
               float shaped = core - 0.018 * rim;
-              float displacement = clamp(uTouchAmounts[touchIndex] * shaped, -0.028, 0.028);
+              float displacement = clamp(uTouchAmounts[touchIndex] * shaped, -0.040, 0.040);
               softTouchOffset += normalize(objectNormal) * displacement;
             }
           }
           float totalOffset = length(softTouchOffset);
-          if (totalOffset > 0.032) softTouchOffset *= 0.032 / totalOffset;
+          if (totalOffset > 0.042) softTouchOffset *= 0.042 / totalOffset;
           transformed += softTouchOffset;
         }`
      );
    };
-   mesh.material.customProgramCacheKey=()=>`softtouch-12-${mesh.name}-${meshTarget}`;
+   mesh.material.customProgramCacheKey=()=>`softtouch-13-${mesh.name}-${meshTarget}`;
    mesh.material.needsUpdate=true;
    physicsUniformsByMesh.push({mesh,enabledUniform,targetUniform});
  }
@@ -275,20 +295,20 @@ try{
    const strength=Number(document.querySelector('#strength').value)/100;
    activeStamps=[];
    if(touchMode==='pinch'){
-     const pinchAmount=-Math.min(.018,strength*.018);
+     const pinchAmount=-Math.min(.030,strength*.030);
      const gap=radius*.30;
      activeStamps.push(allocateStamp(mesh,point,-gap,pinchAmount,radius*.72,true));
      activeStamps.push(allocateStamp(mesh,point,gap,pinchAmount,radius*.72,true));
    }else if(touchMode==='knead'){
-     const kneadAmount=-Math.min(.015,strength*.015);
+     const kneadAmount=-Math.min(.026,strength*.026);
      activeStamps.push(allocateStamp(mesh,point,0,kneadAmount,radius*1.08,true,true));
    }else if(touchMode==='tap'){
-     const tapAmount=-Math.min(.025,strength*.025);
+     const tapAmount=-Math.min(.040,strength*.040);
      const s=allocateStamp(mesh,point,0,tapAmount,radius*.82,false);
      s.targetAmount=0;s.velocity=0;
      activeStamps.push(s);
    }else{
-     const amount=(touchMode==='press'?-1:1)*Math.min(.030,strength*.030);
+     const amount=(touchMode==='press'?-1:1)*Math.min(.050,strength*.050);
      activeStamps.push(allocateStamp(mesh,point,0,amount,radius,true));
    }
    activeStamp=activeStamps[0]||null;
@@ -353,15 +373,85 @@ try{
  }
  function hide3DHand(){handRoot.visible=false;}
  const raycaster=new THREE.Raycaster(),pointerNdc=new THREE.Vector2();
- function hitTarget(event){
+ function hitTargetAt(clientX,clientY){
    const rect=renderer.domElement.getBoundingClientRect();
-   pointerNdc.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
+   pointerNdc.set(((clientX-rect.left)/rect.width)*2-1,-((clientY-rect.top)/rect.height)*2+1);
    raycaster.setFromCamera(pointerNdc,camera);
    const hits=raycaster.intersectObjects(targetMeshes[selectedTarget]||[],false);
-   return hits.length?hits[0]:null;
+   if(!hits.length)return null;
+   // Avoid deforming the face/head region; keep soft-touch interaction on the body and clothing below the neck.
+   const safeHits=hits.filter(h=>h.point.y < fittedSize.y*.79);
+   return safeHits.length?safeHits[0]:null;
  }
+ function hitTarget(event){return hitTargetAt(event.clientX,event.clientY);}
+
+ // Mobile virtual joystick: move a screen-space reticle, then hold the contact button to interact.
+ const mobileControls=document.querySelector('#mobileControls');
+ const stickBase=document.querySelector('#stickBase'),stickKnob=document.querySelector('#stickKnob');
+ const contactButton=document.querySelector('#contactButton'),stickModeToggle=document.querySelector('#stickModeToggle');
+ const aimDot=document.querySelector('#aimDot');
+ const isTouchDevice=window.matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window);
+ let mobileStickMode=isTouchDevice,stickPointer=null,stickActive=false,virtualContact=false;
+ let aimX=0,aimY=0,stickCenterX=0,stickCenterY=0;
+ function setAim(x,y){
+   const r=renderer.domElement.getBoundingClientRect();
+   aimX=THREE.MathUtils.clamp(x,r.left+12,r.right-12);
+   aimY=THREE.MathUtils.clamp(y,r.top+24,r.bottom-24);
+   aimDot.style.left=(aimX-r.left)+'px';aimDot.style.top=(aimY-r.top)+'px';aimDot.style.display=mobileStickMode?'block':'none';
+   if(virtualContact){
+     const hit=hitTargetAt(aimX,aimY);
+     if(hit){place3DHand(hit);if(touchMode!=='tap')moveGesture(hit);}
+   }
+ }
+ function updateStickMode(){
+   mobileControls.style.display=isTouchDevice?'flex':'none';
+   aimDot.style.display=(isTouchDevice&&mobileStickMode)?'block':'none';
+   stickModeToggle.textContent=mobileStickMode?'操作：スティック':'操作：直接タッチ';
+   if(!mobileStickMode){aimDot.style.display='none';if(virtualContact)endVirtualContact();}
+ }
+ function endVirtualContact(){
+   virtualContact=false;releaseGesture();contactButton.classList.remove('active');contactButton.textContent='押して触れる';
+ }
+ function beginVirtualContact(){
+   if(!mobileStickMode||!physicsEnabled)return;
+   const hit=hitTargetAt(aimX,aimY);if(!hit)return;
+   virtualContact=true;place3DHand(hit);createGesture(hit);
+   contactButton.classList.add('active');contactButton.textContent='接触中 · 離して終了';
+   if(touchMode==='tap')window.setTimeout(()=>{activeStamps.forEach(s=>s.active=false);},70);
+ }
+ if(isTouchDevice){
+   const sr=stickBase.getBoundingClientRect();const stageRect=stage.getBoundingClientRect();
+   setAim(stageRect.left+stageRect.width*.52,stageRect.top+stageRect.height*.48);
+   updateStickMode();
+   stickBase.addEventListener('pointerdown',e=>{
+     if(!mobileStickMode)return;e.preventDefault();e.stopPropagation();
+     stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);
+     const r=stickBase.getBoundingClientRect();stickCenterX=r.left+r.width/2;stickCenterY=r.top+r.height/2;
+     moveStick(e.clientX,e.clientY);
+   });
+   function moveStick(x,y){
+     const max=36,dx=x-stickCenterX,dy=y-stickCenterY,len=Math.hypot(dx,dy),scale=len>max?max/len:1;
+     const sx=dx*scale,sy=dy*scale;
+     stickKnob.style.transform=`translate(${sx}px,${sy}px)`;
+     const rect=renderer.domElement.getBoundingClientRect();
+     setAim(aimX+sx*.85,aimY+sy*.85);
+   }
+   stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e.clientX,e.clientY);}});
+   function resetStick(e){if(e.pointerId!==stickPointer)return;stickPointer=null;stickKnob.style.transform='translate(0,0)';}
+   stickBase.addEventListener('pointerup',resetStick);stickBase.addEventListener('pointercancel',resetStick);
+   contactButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();beginVirtualContact();});
+   contactButton.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();endVirtualContact();});
+   contactButton.addEventListener('pointercancel',endVirtualContact);
+   contactButton.addEventListener('lostpointercapture',endVirtualContact);
+   stickModeToggle.addEventListener('click',()=>{
+     mobileStickMode=!mobileStickMode;updateStickMode();
+     controls.enabled=true;
+   });
+ }
+
  const canvas=renderer.domElement;canvas.style.touchAction='none';
  canvas.addEventListener('pointerdown',event=>{
+   if(isTouchDevice&&mobileStickMode)return;
    if(!physicsEnabled||!targetMeshes[selectedTarget].length)return;
    const hit=hitTarget(event);if(!hit)return;
    event.preventDefault();controls.enabled=false;
@@ -372,6 +462,7 @@ try{
    }
  });
  canvas.addEventListener('pointermove',event=>{
+   if(isTouchDevice&&mobileStickMode)return;
    if(!activeStamps.length)return;
    const hit=hitTarget(event);
    if(hit){place3DHand(hit);if(touchMode!=='tap')moveGesture(hit);}
@@ -416,13 +507,13 @@ try{
      else{
        s.velocity+=(-k*s.amount-c*s.velocity)*dt;
        s.amount+=s.velocity*dt;
-       s.amount=THREE.MathUtils.clamp(s.amount,-.030,.030);
+       s.amount=THREE.MathUtils.clamp(s.amount,-.040,.040);
        if(Math.abs(s.amount)<.0005&&Math.abs(s.velocity)<.001){s.amount=0;s.velocity=0;s.targetAmount=0;}
      }
      energy=Math.max(energy,Math.abs(s.amount));
    }
    syncStampUniforms();
-   const pct=Math.min(100,Math.round(energy/.030*100));
+   const pct=Math.min(100,Math.round(energy/.040*100));
    document.querySelector('#energyValue').textContent=`変形 ${pct}%`;
    document.querySelector('#energyMeter').style.width=pct+'%';
  }
